@@ -1,14 +1,23 @@
-# Prototyp
+# Snowflakes – Prototyp
 
-Statischer three.js-Build ohne Bundler. Wird von GitHub Pages 1:1 unter `/snowfalkes/prototype/` ausgeliefert.
+Schneekristallwachstum im Browser nach dem 3D-Phasenfeldmodell von Demange et al. (2017), npj Computational Materials 3, 15.
 
-Struktur (Ziel):
+## Starten
 
-1. `index.html`: Einstieg mit Import-Map
-2. `src/`: Solver (Phasenfeld, WebGPU-Compute), Rendering, UI
-3. `vendor/three/`: three.js 0.187, lokal eingebunden
+Statischer Build ohne Bundler. Irgendeinen lokalen Webserver im Ordner starten, z. B.:
 
-Regeln:
+    npx http-server -p 8080 .
 
-1. Nur relative Pfade (Seite läuft unter einem Unterpfad).
-2. Kein Build-Schritt nötig; lokal starten mit `npx serve .` oder `python3 -m http.server` im Repo-Root.
+Dann http://localhost:8080 öffnen. Benötigt WebGPU (aktuelles Chrome, Edge oder Safari).
+
+## Aufbau
+
+1. `src/sim/solver.js`: WebGPU-Compute-Shader für Phasenfeld und Diffusion
+2. `src/render/surfacenets.js`: Isofläche φ = 0 als Mesh
+3. `src/render/scene.js`: three.js-Szene
+4. `src/ui/controls.js`: Parameter, Presets, URL-Hash
+5. `vendor/three/`: three.js r187 (MIT-Lizenz), lokal per Import-Map
+6. `../docs/model.md`: Gleichungen und Abweichungen vom Paper
+7. `../blog/notes.md`: Experiment-Notizen für den Blogpost
+
+Parameter stehen im URL-Hash, ein Link reproduziert also dieselbe Simulation.
