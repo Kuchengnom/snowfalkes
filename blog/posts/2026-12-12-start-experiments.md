@@ -91,11 +91,20 @@ With ε<sub>xy</sub> = 0.2, the value used by Demange et al. (2017) for plates, 
 
 *Note.* Side view after 520 steps (t = 16.4). The structure is a numerical artefact, not a crystal.
 
-A likely cause is the strength of the anisotropy. For a sixfold surface energy of the form 1 + ε cos 6θ, the interface stiffness 1 − 35 ε cos 6θ turns negative for some orientations once ε exceeds 1/35 ≈ 0.029. The continuous problem then has missing orientations, and an explicit scheme without regularisation amplifies them. This is a working hypothesis; it has not been tested in isolation, and it does not explain why 0.05 still runs stably.
+The cause is the strength of the anisotropy. For a sixfold surface energy of the form 1 + ε cos 6θ, the interface stiffness 1 − 35 ε cos 6θ turns negative for some orientations once ε exceeds 1/35 ≈ 0.029, and the crystal develops missing orientations. Demange et al. (2017) state this limit and handle it by extending a regularisation for missing orientations to three dimensions, which lets them use ε<sub>xy</sub> > 1/35 and ε<sub>z</sub> > 1/3. The prototype has no such regularisation. Why 0.05 still runs stably has not been examined.
 
 ### Unbounded growth with a fixed boundary
 
 An earlier version held u fixed at the outer boundary. The crystal then never stopped growing and filled the box. With a closed boundary and a finite amount of vapour, growth slows and stops, as described in the paper.
+
+### Post-hoc code review
+
+A review of the prototype after these runs (see the AI-use disclosure) found two further deviations from the reference model, both confirmed against the solver source and the published equations:
+
+1. In Eq. 1 of Demange et al. (2017), a factor ½ stands in front of the divergence of both interface terms. Because ∂A²/∂∇φ = 2A ∂A/∂∇φ, the anisotropic term keeps the coefficient 1, but the A²∇<sub>Γ</sub>φ term should have ½. The prototype uses 1 for both.
+2. The supersaturation u₀ only sets the initial vapour field. The shader never reads it again, so changing u₀ during a run has no effect, although the control suggests otherwise.
+
+Runs A to C were made before these findings and have not been repeated.
 
 ## Discussion
 
@@ -105,13 +114,14 @@ For the art project, reproducibility matters as much as shape. URL parameters ma
 
 Limitations of this note:
 
-1. All runs used a software renderer; timing and stability on real GPUs are unknown.
-2. ε<sub>z</sub> was set to 0.05 for all runs instead of the per-morphology values from the paper.
-3. The stability limit for ε<sub>xy</sub> was found by trial, not by analysis.
+1. The solver deviates from Eq. 1 of the reference model by a factor in the interface term (Section 4.5).
+2. All runs used a software renderer; timing and stability on real GPUs are unknown.
+3. ε<sub>z</sub> was set to 0.05 for all runs instead of the per-morphology values from the paper.
+4. The stability limit for ε<sub>xy</sub> was found by trial, not by analysis.
 
 ## Next steps
 
-1. Make ε<sub>xy</sub> = 0.2 usable: either regularise the anisotropy or move to the semi-implicit scheme of the reference model.
+1. Make ε<sub>xy</sub> = 0.2 usable with the regularisation described by Demange et al. (2017), and correct the ½ factor in the interface term.
 2. Test on hardware GPUs with grids closer to the paper, to reach dendritic growth.
 3. Transcribe Table 1 of Demange et al. (2017) to use the published ε<sub>z</sub> values.
 4. Check reproducibility across GPUs before any blockchain data is mapped to parameters.
@@ -128,21 +138,20 @@ Karma, A., & Rappel, W.-J. (1996). Phase-field method for computationally effici
 
 Libbrecht, K. G. (2005). The physics of snow crystals. *Reports on Progress in Physics, 68*(4), 855–895. https://doi.org/10.1088/0034-4885/68/4/R03
 
+Libbrecht, K. G. (2019). *Snow crystals* (arXiv:1910.06389v2). arXiv. https://doi.org/10.48550/arXiv.1910.06389
+
 McAdoo, T., Denneny, S., & Lee, C. (2025, September 9). *Citing generative AI in APA Style: Part 1—Reference formats*. APA Style. https://apastyle.apa.org/blog/cite-generative-ai-references
 
 Ninomiya, K., Jones, B., & Blandy, J. (Eds.). (2026). *WebGPU* (W3C Candidate Recommendation Draft, 16 November 2026). World Wide Web Consortium. https://www.w3.org/TR/webgpu/
 
-<!--
-  Add when the OpenAI work is confirmed (see docs/ai-use.md):
-  OpenAI. (2026). *GPT-6.2 Astra* [Large language model]. https://openai.com/index/introducing-gpt-6-2-astra-sol
--->
+OpenAI. (2026). *GPT-6.2 Astra* [Large language model]. https://openai.com/index/introducing-gpt-6-2-astra-sol
 
 ## AI-use disclosure {-}
 
 This project uses generative AI tools, disclosed here following APA Style guidance on generative AI (McAdoo et al., 2025).
 
-Claude Opus 5.5 (Anthropic, 2026), used through Claude Code, wrote the prototype code (WebGPU solver, surface-nets mesher, three.js scene, controls), transcribed the model equations from Demange et al. (2017) into `docs/model.md`, ran the experiments in a headless browser, produced the screenshots in Figures 1 to 3, and drafted the experiment notes. It also built this blog and drafted this lab note from those notes, and located and checked the references; every DOI above was checked against its Crossref record.
+Claude Opus 5.5 (Anthropic, 2026), used through Claude Code, wrote the prototype code (WebGPU solver, surface-nets mesher, three.js scene, controls), transcribed the model equations from Demange et al. (2017) into `docs/model.md`, ran the experiments in a headless browser, produced the screenshots in Figures 1 to 3, and drafted the experiment notes. It also built this blog and drafted this lab note from those notes, and located and checked the references; every DOI above was checked against its Crossref or arXiv record.
 
-<!-- OpenAI GPT-6.2 Astra: add one paragraph here once its contribution is confirmed (see docs/ai-use.md). -->
+GPT-6.2 Astra (OpenAI, 2026) audited the prototype against Demange et al. (2017) after the runs reported here. It identified the missing anisotropy regularisation, the ½ factor in the interface term and the unused u₀ (Section 4.5), and built a separate, not yet published timeline editor that varies Γ and u over time, with form presets and page references to Libbrecht (2019). Claude Opus 5.5 checked these findings against the source code and the paper before they were included here; details are in [`docs/review-gpt-6-2-astra.md`](https://github.com/Kuchengnom/snowfalkes/blob/main/docs/review-gpt-6-2-astra.md).
 
 The project idea, the choice of the reference model, the research questions and all decisions on direction are the author's. The author is responsible for the published content. A full log of AI contributions is kept in [`docs/ai-use.md`](https://github.com/Kuchengnom/snowfalkes/blob/main/docs/ai-use.md).
