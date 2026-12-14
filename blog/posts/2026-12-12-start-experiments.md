@@ -14,16 +14,16 @@ keywords:
   - generative art
   - reproducibility
 abstract: |
-  Snowflakes is an open art and science experiment that grows snow crystals from a physical model and will later drive the model with blockchain data. This first lab note reports on the starting point. We implemented the three-dimensional phase-field model of Demange et al. (2017) as an explicit finite-difference solver in WebGPU compute shaders and render it with three.js. With a reduced in-plane anisotropy of ε<sub>xy</sub> = 0.05, the solver grows a faceted hexagonal plate at Γ = 0.4 and a hexagonal column at Γ = 3.0. These are the two basic habits of the paper. With the paper's own value ε<sub>xy</sub> = 0.2, the explicit scheme becomes unstable and ice forms throughout the volume. We did not reach dendritic branching. The note lists where the prototype departs from the reference model and what we will fix next.
+  Snowflakes is an open art and science experiment that grows snow crystals from a physical model and will later drive the model with blockchain data. In this first lab note, we implemented the three-dimensional phase-field model of Demange et al. (2017) as an explicit finite-difference solver in WebGPU compute shaders and render it with three.js. With a reduced in-plane anisotropy of ε<sub>xy</sub> = 0.05, the solver grows a faceted hexagonal plate at Γ = 0.4 and a hexagonal column at Γ = 3.0. These are the two basic habits in the paper. With the paper's own value ε<sub>xy</sub> = 0.2, the explicit scheme becomes unstable and ice forms throughout the volume. We did not reach dendritic branching. The note lists where the prototype departs from the reference model and what has to change before blockchain data can drive it.
 ---
 
 ## Introduction
 
-Snow crystals take their shape from the conditions in which they grow. Temperature decides whether a crystal becomes a flat plate or a column, and the supersaturation of water vapour decides how far its edges branch (Libbrecht, 2005). Every crystal has its own growth history and ends up unique. A small set of physical parameters still governs it.
+Snow crystals take their shape from the conditions in which they grow. Temperature decides whether a crystal becomes a flat plate or a column, its habit, and the supersaturation of water vapour decides how far its edges branch (Libbrecht, 2005). Every crystal has its own growth history and ends up unique. A small set of physical parameters still governs it.
 
 The Snowflakes project borrows this idea. In the laboratory, humidity, temperature and time control growth. In a later step, data from a blockchain will take that role, and the same data will then always grow the same crystal. Before any data mapping, the growth model has to run in a web browser, fast enough to watch and fully reproducible. Reproducibility is the property the art project depends on.
 
-Several models of snow crystal growth exist, among them the mesoscopic cellular automaton of Gravner and Griffeath (2009). We follow the phase-field model of Demange et al. (2017). It is three-dimensional and reproduces the main habits of the Nakaya diagram with one set of equations. Each of its few parameters has a physical meaning. In the following, we describe the first implementation and three initial runs.
+Several models of snow crystal growth exist, among them the mesoscopic cellular automaton of Gravner and Griffeath (2009). We follow the phase-field model of Demange et al. (2017). It is three-dimensional and reproduces the main habits of the Nakaya diagram with one set of equations. Each of its few parameters has a physical meaning. This note contributes a browser implementation of that model, three documented runs, and a list of where it still departs from the reference.
 
 ## Model
 
@@ -39,10 +39,10 @@ Table: Model parameters and the values reported by Demange et al. (2017)
 | u₀ | Initial supersaturation, humidity | 0.3 to 0.8 |
 | L<sub>sat</sub> | Attachment rate | 1.0, for some habits 1.6 and 1.8 |
 | ε<sub>xy</sub> | Sixfold in-plane anisotropy | 0.2 for Γ < 1, 0.1 for Γ ≥ 1 |
-| ε<sub>z</sub> | Basal/prismatic anisotropy | per morphology |
+| ε<sub>z</sub> | Basal/prismatic anisotropy | per habit |
 | λ | Coupling constant | 3.0 |
 
-*Note.* Table 1 of the paper gives ε<sub>z</sub> per morphology. We have not yet transcribed these values.
+*Note.* Table 1 of the paper gives ε<sub>z</sub> per habit. We have not yet transcribed these values.
 
 ## Implementation
 
@@ -69,7 +69,7 @@ Table: Runs reported in this note
 
 ### Plates
 
-With Γ = 0.4 the crystal grows as a thin hexagonal plate (Figure 1). Its faces are slightly concave, and the corners are sharper than the faces. This is the onset of corner-led growth, which leads to branching at higher driving force. We repeated the run with ε<sub>xy</sub> = 0.02 under otherwise equal conditions and got a smooth hexagonal plate without concave faces.
+With Γ = 0.4 the crystal grows as a thin hexagonal plate (Figure 1). Its faces are slightly concave, and the corners are sharper than the faces. This matches the onset of corner-led growth, which turns into branching at higher supersaturation (Libbrecht, 2005). We repeated the run with ε<sub>xy</sub> = 0.02 under otherwise equal conditions and got a smooth hexagonal plate without concave faces.
 
 ![Top view of a hexagonal plate with slightly concave faces, white on a dark background, with the parameter panel on the right](../img/2026-12-12-plaettchen-exy005.png "Hexagonal plate grown at Γ = 0.4 and ε<sub>xy</sub> = 0.05, run A")
 
@@ -91,7 +91,7 @@ Demange et al. (2017) use ε<sub>xy</sub> = 0.2 for plates, and with this value 
 
 *Note.* Side view after 520 steps at t = 16.4. The structure is a numerical artefact, not a crystal. We keep the image because it shows what a failed run looks like.
 
-The cause is the strength of the anisotropy. A sixfold surface energy of the form 1 + ε cos 6θ has the interface stiffness 1 − 35 ε cos 6θ. Above ε = 1/35 ≈ 0.029 the stiffness turns negative for some orientations, and the crystal develops missing orientations. Demange et al. (2017) state this limit and extend a regularisation for missing orientations to three dimensions. This lets them use ε<sub>xy</sub> > 1/35 and ε<sub>z</sub> > 1/3. Our prototype has no such regularisation. Why 0.05 still runs stably, we have not examined.
+The likely cause is the strength of the anisotropy. A sixfold surface energy of the form 1 + ε cos 6θ has the interface stiffness 1 − 35 ε cos 6θ. Above ε = 1/35 ≈ 0.029 the stiffness turns negative for some orientations, and the crystal develops missing orientations. Demange et al. (2017) state this limit and extend a regularisation for missing orientations to three dimensions. This lets them use ε<sub>xy</sub> > 1/35 and ε<sub>z</sub> > 1/3. Our prototype has no such regularisation. Since 0.05 is also above this limit, the stiffness argument alone does not explain where our solver fails; we have not examined this further.
 
 ### Unbounded growth with a fixed boundary
 
@@ -99,7 +99,7 @@ An earlier version held u fixed at the outer boundary. The crystal then never st
 
 ### Post-hoc code review
 
-After these runs, a review of the prototype found two further deviations from the reference model, as described in the AI-use disclosure below. We confirmed both findings against the solver source and the published equations.
+After these runs, a second AI model reviewed the prototype and found two further deviations from the reference model (see the AI-use disclosure). We confirmed both findings against the solver source and the published equations.
 
 1. Eq. 1 of Demange et al. (2017) puts a factor ½ in front of the divergence of both interface terms. Since ∂A²/∂∇φ equals 2A ∂A/∂∇φ, the anisotropic term keeps the coefficient 1, but the A²∇<sub>Γ</sub>φ term should have ½. The prototype uses 1 for both.
 2. The supersaturation u₀ only sets the initial vapour field, and the shader never reads it again. The control suggests a live effect, but changing u₀ during a run does nothing.
@@ -108,16 +108,16 @@ We made runs A to C before these findings and have not repeated them yet.
 
 ## Discussion
 
-The prototype reproduces the two basic habits of the model, plates and columns, from one set of equations by changing Γ. The dendritic and sectored forms are still missing, and these are the forms that make snow crystals visually interesting. Two things hold them back. The in-plane anisotropy has to stay four times lower than in the paper, and the grids are about three times smaller per axis than the reference.
+The prototype reproduces the two basic habits of the model, plates and columns, from one set of equations by changing Γ. The dendritic and sectored habits are still missing, and these are the habits that make snow crystals visually interesting. We see two likely reasons, neither tested yet. The in-plane anisotropy has to stay four times lower than in the paper, and the grids are about three times smaller per axis than the reference.
 
 For the art project, reproducibility matters as much as shape. URL parameters make a run repeatable on the same machine, but floating-point results on different GPUs may still diverge over thousands of steps. We have not tested this yet.
 
 The note has four limitations.
 
-1. The solver deviates from Eq. 1 of the reference model by a factor in the interface term, see Section 4.5.
+1. The solver deviates from Eq. 1 of the reference model by a factor of ½ in the interface term, and u₀ has no effect after the start (Section 4.5). Runs A to C may change once both are fixed.
 2. All runs used a software renderer. Timing and stability on real GPUs are unknown.
-3. ε<sub>z</sub> was 0.05 in all runs instead of the per-morphology values from the paper.
-4. We found the stability limit for ε<sub>xy</sub> by trial, not by analysis.
+3. ε<sub>z</sub> was 0.05 in all runs instead of the per-habit values from the paper.
+4. We found the stability limit for ε<sub>xy</sub> by trial, not by analysis, and it contradicts the stiffness limit of 1/35 (Section 4.3).
 
 ## Next steps
 

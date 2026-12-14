@@ -17,7 +17,9 @@ abstract: |
 
 ## Introduction
 
-Cite in APA 7 style in the text: (Demange et al., 2017) or Demange et al. (2017).
+Context, what is known, what is missing. End with one sentence on what this entry contributes.
+
+Cite in APA 7 style in the text: (Demange et al., 2017) or Demange et al. (2017). Mark missing sources as [CITE?] and missing numbers as [DATA?].
 
 ## Method
 
@@ -36,6 +38,8 @@ Table: Title of the table in italic title case
 *Note.* Optional figure note.
 
 ## Discussion
+
+What the results mean, not a summary. Compare with the reference model. List limitations that could change the conclusion, each tied to a claim. Style rules: blog/README.md, section Writing style.
 
 ## References {-}
 

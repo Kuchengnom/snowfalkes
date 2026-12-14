@@ -32,6 +32,20 @@ Files starting with `_` are ignored.
 
 Citations follow APA 7th edition. Write in-text citations by hand, list references alphabetically, and give DOIs as `https://doi.org/...`. Every entry ends with an AI-use disclosure; the running record is `docs/ai-use.md`.
 
+## Writing style
+
+Entries follow the `academic-writing-en` rules (Gopen & Swan, Sword, CHI guidance, AI-pattern pass). Short version:
+
+1. Old information at the start of a sentence, new information at the end. Subject and verb close together.
+2. Sentences mostly 15 to 25 words; split anything over 40. Verbs over nominalizations ("we analysed", not "the analysis of").
+3. One term per concept, defined once. In this blog: *habit* (plate, column, dendrite), not "form", "shape" or "morphology".
+4. Scope every claim to the runs it rests on: grid, parameters, number of runs, renderer. Say "likely" only where the evidence is open, and say why.
+5. No invented citations or numbers. Mark gaps as `[CITE?]` or `[DATA?]` and resolve them before `draft: false`.
+6. Introduction ends with what the entry contributes. Discussion interprets, does not repeat Results, and lists limitations that could change the conclusion.
+7. Avoid AI-style vocabulary (delve, crucial, pivotal, underscores, highlights, robust, seamless), -ing tails, "not only ... but also", and em-dashes as rhythm.
+
+Before publishing, run the linter from the skill (`python3 -I scripts/lint.py blog/posts/<entry>.md`) and fix what it finds. Tables and figures show up as long sentences; ignore those.
+
 ## Other files here
 
 1. `notes.md`: raw experiment notes (German), source material for entries.
