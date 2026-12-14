@@ -14,16 +14,16 @@ keywords:
   - generative art
   - reproducibility
 abstract: |
-  Snowflakes is an open art and science experiment that grows snow crystals from a physical model and will later drive the model with blockchain data. This first lab note reports on the starting point. We implemented the three-dimensional phase-field model of Demange et al. (2017) as an explicit finite-difference solver in WebGPU compute shaders and render it with three.js. With a reduced in-plane anisotropy of ε<sub>xy</sub> = 0.05, the solver grows a faceted hexagonal plate at Γ = 0.4 and a hexagonal column at Γ = 3.0. These are the two basic habits of the paper. With the paper's own value ε<sub>xy</sub> = 0.2, the explicit scheme becomes unstable and ice forms throughout the volume. We did not reach dendritic branching, and the note records parameters, deviations from the reference model and open problems.
+  Snowflakes is an open art and science experiment that grows snow crystals from a physical model and will later drive the model with blockchain data. This first lab note reports on the starting point. We implemented the three-dimensional phase-field model of Demange et al. (2017) as an explicit finite-difference solver in WebGPU compute shaders and render it with three.js. With a reduced in-plane anisotropy of ε<sub>xy</sub> = 0.05, the solver grows a faceted hexagonal plate at Γ = 0.4 and a hexagonal column at Γ = 3.0. These are the two basic habits of the paper. With the paper's own value ε<sub>xy</sub> = 0.2, the explicit scheme becomes unstable and ice forms throughout the volume. We did not reach dendritic branching. The note lists where the prototype departs from the reference model and what we will fix next.
 ---
 
 ## Introduction
 
 Snow crystals take their shape from the conditions in which they grow. Temperature decides whether a crystal becomes a flat plate or a column, and the supersaturation of water vapour decides how far its edges branch (Libbrecht, 2005). Every crystal has its own growth history and ends up unique. A small set of physical parameters still governs it.
 
-The Snowflakes project borrows this idea. In the laboratory, humidity, temperature and time control growth. In a later step, data from a blockchain will take that role, and the same data will then always grow the same crystal. Before any data mapping, the growth model has to run in a web browser, fast enough to watch and fully reproducible. Same data, same crystal.
+The Snowflakes project borrows this idea. In the laboratory, humidity, temperature and time control growth. In a later step, data from a blockchain will take that role, and the same data will then always grow the same crystal. Before any data mapping, the growth model has to run in a web browser, fast enough to watch and fully reproducible. Reproducibility is the property the art project depends on.
 
-Several models of snow crystal growth exist, among them the mesoscopic cellular automaton of Gravner and Griffeath (2009). We follow the phase-field model of Demange et al. (2017). It is three-dimensional, has few parameters with a physical meaning and reproduces the main habits of the Nakaya diagram with one set of equations. In the following, we describe the first implementation and three initial runs.
+Several models of snow crystal growth exist, among them the mesoscopic cellular automaton of Gravner and Griffeath (2009). We follow the phase-field model of Demange et al. (2017). It is three-dimensional and reproduces the main habits of the Nakaya diagram with one set of equations. Each of its few parameters has a physical meaning. In the following, we describe the first implementation and three initial runs.
 
 ## Model
 
@@ -48,10 +48,10 @@ Table: Model parameters and the values reported by Demange et al. (2017)
 
 Demange et al. (2017) solve the model with a semi-implicit Fourier-spectral scheme on periodic grids, and their plate grid has 400 × 400 × 64 cells. Our prototype deviates from this in four ways, all aimed at a small first version that runs fully in the browser.
 
-1. **Explicit finite differences on the GPU.** WebGPU compute shaders update both fields (Ninomiya et al., 2026). The time step sits at the diffusion stability limit, Δt = 0.8 Δx² / (4 D̃ (2 + Γ²)).
-2. **Closed boundaries.** Zero-flux Neumann boundaries replace the periodic ones. The total amount of vapour is finite, as in the paper.
-3. **Smaller grids.** Our runs use 64 to 160 cells per horizontal axis instead of 400.
-4. **Seed.** The seed is a flat disc with a radius of 6 to 8 cells and a half-height of 2 to 3 cells.
+1. We use explicit finite differences on the GPU. WebGPU compute shaders update both fields (Ninomiya et al., 2026). The time step sits at the diffusion stability limit, Δt = 0.8 Δx² / (4 D̃ (2 + Γ²)).
+2. Zero-flux Neumann boundaries replace the periodic ones. The total amount of vapour is finite, as in the paper.
+3. Our grids are smaller, with 64 to 160 cells per horizontal axis instead of 400.
+4. The seed is a flat disc with a radius of 6 to 8 cells and a half-height of 2 to 3 cells.
 
 The plate grid of run A has 128 × 128 × 32 cells, about one cell for every 20 cells of the paper's plate grid. Surface nets extract the ice surface φ = 0 on the CPU every eight frames, and three.js displays it. The URL stores all parameters, so a link reproduces a run. The source code is in [`prototype/`](https://github.com/Kuchengnom/snowfalkes/tree/main/prototype). We made all runs in headless Chromium with the software WebGPU backend SwiftShader and have not tested a hardware GPU yet.
 
@@ -89,13 +89,13 @@ Demange et al. (2017) use ε<sub>xy</sub> = 0.2 for plates, and with this value 
 
 ![Irregular ice clumps filling the simulation box, white on a dark background](../img/2026-12-12-instabil-exy02.png "Spurious ice formation at ε<sub>xy</sub> = 0.2, run C")
 
-*Note.* Side view after 520 steps at t = 16.4. The structure is a numerical artefact, not a crystal.
+*Note.* Side view after 520 steps at t = 16.4. The structure is a numerical artefact, not a crystal. We keep the image because it shows what a failed run looks like.
 
 The cause is the strength of the anisotropy. A sixfold surface energy of the form 1 + ε cos 6θ has the interface stiffness 1 − 35 ε cos 6θ. Above ε = 1/35 ≈ 0.029 the stiffness turns negative for some orientations, and the crystal develops missing orientations. Demange et al. (2017) state this limit and extend a regularisation for missing orientations to three dimensions. This lets them use ε<sub>xy</sub> > 1/35 and ε<sub>z</sub> > 1/3. Our prototype has no such regularisation. Why 0.05 still runs stably, we have not examined.
 
 ### Unbounded growth with a fixed boundary
 
-An earlier version held u fixed at the outer boundary. The crystal then never stopped growing and filled the box. A closed boundary limits the vapour as in the paper, and growth slows and stops. Finite vapour, finite crystal.
+An earlier version held u fixed at the outer boundary. The crystal then never stopped growing and filled the box. A closed boundary limits the vapour as in the paper, and growth slows and then stops.
 
 ### Post-hoc code review
 
@@ -150,7 +150,7 @@ OpenAI. (2026). *GPT-6.2 Astra* [Large language model]. https://openai.com/index
 
 We used generative AI tools in this project and disclose them here following APA Style guidance on generative AI (McAdoo et al., 2025).
 
-Claude Opus 5.5 (Anthropic, 2026) worked through Claude Code and wrote the prototype code, namely the WebGPU solver, surface-nets mesher, three.js scene and controls. It transcribed the model equations from Demange et al. (2017) into `docs/model.md`. It ran the experiments in a headless browser, produced the screenshots in Figures 1 to 3 and drafted the experiment notes. It built this blog, drafted this lab note from the notes and located the references. Every DOI above was checked against its Crossref or arXiv record.
+Claude Opus 5.5 (Anthropic, 2026), used through Claude Code, wrote the prototype: the WebGPU solver, the surface-nets mesher, the three.js scene and the controls. It transcribed the model equations from Demange et al. (2017) into `docs/model.md`. It ran the experiments in a headless browser, produced the screenshots in Figures 1 to 3 and drafted the experiment notes. It built this blog, drafted this lab note from the notes and located the references. It checked every DOI above against its Crossref or arXiv record.
 
 GPT-6.2 Astra (OpenAI, 2026) audited the prototype against Demange et al. (2017) after the runs reported here. It found the missing anisotropy regularisation, the ½ factor in the interface term and the unused u₀, see Section 4.5. It built a separate timeline editor that varies Γ and u over time, with form presets and page references to Libbrecht (2019). The editor is not yet published. Claude Opus 5.5 checked the findings against the source code and the paper before we included them. The details are in [`docs/review-gpt-6-2-astra.md`](https://github.com/Kuchengnom/snowfalkes/blob/main/docs/review-gpt-6-2-astra.md).
 
