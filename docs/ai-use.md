@@ -9,6 +9,7 @@ Record of generative AI contributions to this repository, kept for the AI-use di
 | 2026-12-12 to 13 | GPT-6.2 Astra (OpenAI) | Audit of the prototype against the paper (u₀ unused in shader, missing anisotropy regularisation, factor ½ in Eq. 1); growth timeline studio with 15 form presets; solver changes (vapour reservoir boundary, fixed Δt); reference index into Libbrecht (2019/2021) | Uncommitted files in the local clone, see `review-gpt-6-2-astra.md` |
 | 2026-12-13 | Claude Opus 5.5 (Anthropic), Claude Code | Review of the GPT-6.2 Astra work |  `review-gpt-6-2-astra.md` |
 | 2026-12-13 | Claude Opus 5.5 (Anthropic), Claude Code | Blog generator (`tools/build-blog.mjs`), paper stylesheet, lab note 1, this log | This branch |
+| 2026-12-14 | Claude Opus 5.5 (Anthropic), Claude Code | Style pass on lab note 1 with the `academic-writing-en` skill; writing rules in `blog/README.md` | This branch |
 
 ## OpenAI GPT-6.2 Astra
 
