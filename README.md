@@ -2,7 +2,7 @@
 
 Generative Schneekristalle als NFT-Experiment. Die Kristalle wachsen nach dem 3D-Phasenfeldmodell von Demange et al. (2017). Blockchain-Daten steuern die Modellparameter: „Mining als prozedurales Design“.
 
-Das Experiment läuft offen in diesem Repository. Ergebnisse erscheinen auf GitHub Pages: https://kuchengnom.github.io/snowfalkes/
+Das Experiment läuft offen in diesem Repository. Ergebnisse erscheinen auf GitHub Pages: https://kuchengnom.github.io/snowflakes/
 
 ## Idee
 

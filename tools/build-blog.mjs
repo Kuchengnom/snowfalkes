@@ -27,8 +27,8 @@ const WITH_DRAFTS = args.includes('--drafts');
 const SITE = {
   title: 'Snowflakes Lab Notes',
   subtitle: 'An open experiment in growing snow crystals from a physical model',
-  baseUrl: 'https://kuchengnom.github.io/snowfalkes',
-  repo: 'https://github.com/Kuchengnom/snowfalkes',
+  baseUrl: 'https://kuchengnom.github.io/snowflakes',
+  repo: 'https://github.com/Kuchengnom/snowflakes',
   basis: {
     text: 'Demange, G., Zapolsky, H., Patte, R., & Brunel, M. (2017). A phase field model for snow crystal growth in three dimensions. npj Computational Materials, 3, 15.',
     url: 'https://doi.org/10.1038/s41524-017-0015-1',
