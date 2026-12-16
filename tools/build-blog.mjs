@@ -1,14 +1,20 @@
 #!/usr/bin/env node
-// Builds the research-notes blog from Markdown.
+// Builds the site from Markdown: the Lab Notes blog is the entry page, the
+// project documents become menu pages in the same research-paper layout.
 //
 //   node tools/build-blog.mjs [outDir] [--drafts]
 //
-// Input:  blog/posts/*.md (front matter + Markdown), blog/img/*, blog/assets/*
-// Output: <outDir>/blog/index.html, <outDir>/blog/<slug>/index.html,
+// Input:  blog/posts/*.md (front matter + Markdown), blog/img/*, blog/assets/*,
+//         docs/*.md and log/*.md listed in DOCS below
+// Output: <outDir>/index.html               Lab Notes (list of entries)
+//         <outDir>/blog/<slug>/index.html   one page per entry
+//         <outDir>/blog/index.html          redirect to the entry page
+//         <outDir>/<doc>/index.html         one page per menu document
 //         <outDir>/blog/img/*, <outDir>/blog/assets/*
-// Default outDir is _site. No npm install needed: marked is vendored.
+// The prototype is copied by the Pages workflow. Default outDir is _site.
+// No npm install needed: marked is vendored.
 
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, cpSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, cpSync, existsSync, statSync } from 'node:fs';
 import { join, resolve, basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from './vendor/marked/marked.esm.js';
@@ -23,7 +29,20 @@ const SITE = {
   subtitle: 'An open experiment in growing snow crystals from a physical model',
   baseUrl: 'https://kuchengnom.github.io/snowfalkes',
   repo: 'https://github.com/Kuchengnom/snowfalkes',
+  basis: {
+    text: 'Demange, G., Zapolsky, H., Patte, R., & Brunel, M. (2017). A phase field model for snow crystal growth in three dimensions. npj Computational Materials, 3, 15.',
+    url: 'https://doi.org/10.1038/s41524-017-0015-1',
+  },
 };
+
+// Menu documents. A source that does not exist is skipped, menu item included.
+// source: file or directory (directory = all *.md except README.md, newest first).
+const DOCS = [
+  { slug: 'model', label: 'Model', source: 'docs/model.md', lang: 'de' },
+  { slug: 'concept', label: 'Concept', source: 'docs/concept.md', lang: 'de' },
+  { slug: 'log', label: 'Log', source: 'log', lang: 'de', title: 'Experiment-Log' },
+  { slug: 'ai-use', label: 'AI use', source: 'docs/ai-use.md', lang: 'en' },
+];
 
 // ---------- front matter (small YAML subset) ----------
 // Supports: key: value, key: "quoted", key: | (block), key: followed by "- item" lines.
@@ -112,8 +131,17 @@ function wrapSections(html) {
 }
 
 // ---------- templates ----------
-function page({ title, description, body, depth, lang = 'en' }) {
-  const up = depth === 0 ? './' : '../'.repeat(depth);
+// depth: directory levels below the site root (0 = root, 2 = blog/<slug>/).
+// current: menu key of the page, marked with aria-current.
+function page({ title, description, body, depth, current, lang = 'en' }) {
+  const root = depth === 0 ? './' : '../'.repeat(depth);
+  const menu = [
+    { key: 'notes', label: 'Lab Notes', href: root },
+    { key: 'prototype', label: 'Prototype', href: `${root}prototype/` },
+    ...docs.map((d) => ({ key: d.slug, label: d.label, href: `${root}${d.slug}/` })),
+    { key: 'source', label: 'Source', href: SITE.repo },
+  ];
+  const nav = menu.map((m) => `<a href="${m.href}"${m.key === current ? ' aria-current="page"' : ''}>${esc(m.label)}</a>`).join(' · ');
   return `<!doctype html>
 <html lang="${esc(lang)}">
 <head>
@@ -121,16 +149,17 @@ function page({ title, description, body, depth, lang = 'en' }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="stylesheet" href="${up}assets/paper.css">
+<link rel="stylesheet" href="${root}blog/assets/paper.css">
 </head>
 <body>
 <header class="masthead">
-  <a href="${up}">${esc(SITE.title)}</a>
-  <nav><a href="${up}../">Project</a> · <a href="${up}../prototype/">Prototype</a> · <a href="${SITE.repo}">Source</a></nav>
+  <a href="${root}">${esc(SITE.title)}</a>
+  <nav>${nav}</nav>
 </header>
 ${body}
 <footer class="colophon">
-  <p>${esc(SITE.title)}. Source and Markdown originals: <a href="${SITE.repo}/tree/main/blog/posts">blog/posts</a> in the project repository.</p>
+  <p>${esc(SITE.title)}. Model basis: ${esc(SITE.basis.text)} <a href="${SITE.basis.url}">${SITE.basis.url}</a></p>
+  <p>Source and Markdown originals in the <a href="${SITE.repo}">project repository</a>.</p>
 </footer>
 </body>
 </html>
@@ -175,13 +204,13 @@ ${html}
 <aside class="cite"><h2 class="unnumbered">Cite this entry</h2><p>${apaSelfCitation(meta, url)}</p></aside>
 </article>
 </main>`;
-  return page({ title: `${meta.title} · ${SITE.title}`, description: meta.description ?? meta.title, body, depth: 1, lang: meta.lang });
+  return page({ title: `${meta.title} · ${SITE.title}`, description: meta.description ?? meta.title, body, depth: 2, current: 'notes', lang: meta.lang });
 }
 
 function indexPage(posts) {
   const items = posts.map(({ meta, slug }) => `<li>
   <p class="toc-date"><time datetime="${esc(meta.date)}">${formatDate(meta.date)}</time>${meta.type ? ` · ${esc(meta.type)}` : ''}</p>
-  <h2><a href="./${slug}/">${esc(meta.title)}</a></h2>
+  <h2><a href="./blog/${slug}/">${esc(meta.title)}</a></h2>
   <p class="toc-authors">${(meta.authors ?? []).map(esc).join(', ')}</p>
   ${meta.description ? `<p class="toc-abstract">${esc(meta.description)}</p>` : ''}
 </li>`).join('\n');
@@ -194,10 +223,51 @@ function indexPage(posts) {
 ${items}
 </ol>
 </main>`;
-  return page({ title: SITE.title, description: SITE.subtitle, body, depth: 0 });
+  return page({ title: SITE.title, description: SITE.subtitle, body, depth: 0, current: 'notes' });
+}
+
+// A menu document: first "# Heading" becomes the title, the rest the body.
+// Relative .md links point to the rendered page if there is one, else to GitHub.
+function docPage(doc, md) {
+  let title = doc.title;
+  if (!title) {
+    const h1 = md.match(/^#\s+(.+)$/m);
+    title = h1 ? h1[1].trim() : doc.label;
+    if (h1) md = md.replace(h1[0], '');
+  }
+  const srcDir = statSync(join(ROOT, doc.source)).isDirectory() ? doc.source : dirname(doc.source);
+  md = md.replace(/\]\((?!https?:|#|\/)([^)\s]+\.md)(#[^)\s]*)?\)/g, (_, href, hash = '') => {
+    const target = join(srcDir, href).replace(/\\/g, '/');
+    const hit = docs.find((d) => d.source === target);
+    return `](${hit ? `../${hit.slug}/` : `${SITE.repo}/blob/main/${target}`}${hash})`;
+  });
+  const body = `<main class="paper">
+<article>
+<header class="title-block">
+  <h1>${esc(title)}</h1>
+  <p class="dateline">Source: <a href="${SITE.repo}/blob/main/${doc.source}">${esc(doc.source)}</a></p>
+</header>
+<div class="body doc">
+${renderBody(md)}
+</div>
+</article>
+</main>`;
+  return page({ title: `${title} · ${SITE.title}`, description: title, body, depth: 1, current: doc.slug, lang: doc.lang });
+}
+
+// Directory source: entries newest first, each heading one level lower.
+function readDocSource(doc) {
+  const p = join(ROOT, doc.source);
+  if (!statSync(p).isDirectory()) return readFileSync(p, 'utf8');
+  return readdirSync(p)
+    .filter((f) => f.endsWith('.md') && f !== 'README.md')
+    .sort().reverse()
+    .map((f) => readFileSync(join(p, f), 'utf8').replace(/^(#+)\s/gm, '#$1 ') + '\n')
+    .join('\n');
 }
 
 // ---------- build ----------
+const docs = DOCS.filter((d) => existsSync(join(ROOT, d.source)));
 const postsDir = join(ROOT, 'blog/posts');
 const outBlog = join(OUT, 'blog');
 mkdirSync(outBlog, { recursive: true });
@@ -218,9 +288,22 @@ for (const p of posts) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'index.html'), articlePage(p.meta, renderBody(p.body), p.slug));
 }
-writeFileSync(join(outBlog, 'index.html'), indexPage(posts));
+writeFileSync(join(OUT, 'index.html'), indexPage(posts));
+// Old address of the entry list.
+writeFileSync(join(outBlog, 'index.html'), `<!doctype html>
+<meta charset="utf-8">
+<title>${esc(SITE.title)}</title>
+<link rel="canonical" href="${SITE.baseUrl}/">
+<meta http-equiv="refresh" content="0; url=../">
+<p><a href="../">${esc(SITE.title)}</a></p>
+`);
+for (const d of docs) {
+  const dir = join(OUT, d.slug);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), docPage(d, readDocSource(d)));
+}
 for (const d of ['img', 'assets']) {
   const src = join(ROOT, 'blog', d);
   if (existsSync(src)) cpSync(src, join(outBlog, d), { recursive: true });
 }
-console.log(`blog: ${posts.length} entr${posts.length === 1 ? 'y' : 'ies'} -> ${outBlog}`);
+console.log(`site: ${posts.length} entr${posts.length === 1 ? 'y' : 'ies'}, pages: ${docs.map((d) => d.slug).join(', ')} -> ${OUT}`);

@@ -1,6 +1,6 @@
 # Blog: Snowflakes Lab Notes
 
-Entries are Markdown files in `blog/posts/`. On every push to `main` the Pages workflow renders them with `tools/build-blog.mjs` into `/blog/` on the site, in a research-paper layout (`blog/assets/paper.css`).
+Entries are Markdown files in `blog/posts/`. On every push to `main` the Pages workflow renders them with `tools/build-blog.mjs` into the site, in a research-paper layout (`blog/assets/paper.css`). The entry list is the start page of the site; entries live at `/blog/<slug>/`. The same script renders the menu pages (model, concept, log, AI use) from `docs/` and `log/`; the list is `DOCS` in the script.
 
 ## New entry
 
@@ -12,7 +12,7 @@ Entries are Markdown files in `blog/posts/`. On every push to `main` the Pages w
    ```sh
    node tools/build-blog.mjs _site --drafts
    python3 -m http.server -d _site 8000
-   # http://localhost:8000/blog/
+   # http://localhost:8000/
    ```
 
 Files starting with `_` are ignored.

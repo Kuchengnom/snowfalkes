@@ -28,12 +28,11 @@ Die Zuordnung Blockchain-Daten → Parameter ist noch offen und wird im Experime
 
 | Pfad | Inhalt |
 | --- | --- |
-| `index.html` | Startseite der GitHub-Pages-Site |
 | `prototype/` | three.js-Prototyp, statisch, ohne Build-Schritt |
 | `docs/model.md` | Modellgleichungen und Parameter |
 | `log/` | Experiment-Log, ein Eintrag pro Schritt (`YYYY-MM-DD-titel.md`) |
 | `blog/` | Blog „Lab Notes“: Einträge als Markdown in `blog/posts/`, Anleitung in `blog/README.md` |
-| `tools/build-blog.mjs` | Erzeugt den Blog beim Deployment (Node, ohne npm install) |
+| `tools/build-blog.mjs` | Erzeugt die Site beim Deployment: Lab Notes als Startseite, Menüseiten aus `docs/` und `log/` (Node, ohne npm install) |
 | `docs/ai-use.md` | Protokoll der KI-Nutzung für die Offenlegung in Blogeinträgen |
 | `.github/workflows/pages.yml` | Deployment auf GitHub Pages |
 

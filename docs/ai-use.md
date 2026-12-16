@@ -10,6 +10,7 @@ Record of generative AI contributions to this repository, kept for the AI-use di
 | 2026-12-13 | Claude Opus 5.5 (Anthropic), Claude Code | Review of the GPT-6.2 Astra work |  `review-gpt-6-2-astra.md` |
 | 2026-12-13 | Claude Opus 5.5 (Anthropic), Claude Code | Blog generator (`tools/build-blog.mjs`), paper stylesheet, lab note 1, this log | This branch |
 | 2026-12-14 | Claude Opus 5.5 (Anthropic), Claude Code | Style pass on lab note 1 with the `academic-writing-en` skill; writing rules in `blog/README.md` | This branch |
+| 2026-12-16 | Claude Opus 5.5 (Anthropic), Claude Code | Site structure: Lab Notes as start page, shared menu, menu pages rendered from `docs/` and `log/` | Branch `claude/project-thread-pipsax` |
 
 ## OpenAI GPT-6.2 Astra
 
