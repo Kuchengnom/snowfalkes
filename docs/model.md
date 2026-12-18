@@ -93,5 +93,17 @@ Gedruckt steht ½ vor der ganzen Klammer, also auch vor A²∇_Γφ. Aus der fre
 
 ## Stabilität bei ε_xy = 0.2
 
-Die Instabilität aus Lab Note 1 (Eiskeime im ganzen Volumen) kam vor allem vom Zeitschritt: Er berücksichtigte nur die Diffusion von u, nicht die Steifigkeit des anisotropen Phasenfeldterms. Bei ε_xy = 0.2 ist diese bis zu 10-mal größer als im isotropen Fall. Testläufe siehe unten.
+Die Instabilität aus Lab Note 1 (Eiskeime im ganzen Volumen) kam vor allem vom Zeitschritt: Er berücksichtigte nur die Diffusion von u, nicht die Steifigkeit des anisotropen Phasenfeldterms. Bei ε_xy = 0.2 ist diese bis zu 10-mal größer als im isotropen Fall.
+
+Testläufe am 2026-12-18, headless Chromium mit WebGPU auf der CPU (SwiftShader), Γ = 0.5, u₀ = 0.7, L_sat = 1, ε_xy = 0.2, ε_z = 0.05, periodischer Rand. „Fremdeis“ = Eiszellen, die nicht mit dem Keim verbunden sind.
+
+| Gitter | Δt | Faktor k | Regularisierung | Schritte (t) | Ergebnis |
+|---|---|---|---|---|---|
+| 48 × 48 × 12 | 0.030 (alt) | 1 | aus | 400 (12) | 57 Zellen Fremdeis, u bis −0.42: Fehler aus Lab Note 1 reproduziert |
+| 48 × 48 × 12 | 0.030 (alt) | ½ | an | 600 (18) | kein Fremdeis, u bis −0.15 |
+| 48 × 48 × 12 | 0.011 (neu) | ½ und 1 | an und aus | 600 (6.4) | alle stabil |
+| 96 × 96 × 24 | 0.011 | ½ | an | 3000 (32) | stabil, kein Fremdeis; Sechseck mit eingezogenen Kanten, Ecken wachsen voraus (Beginn der Verzweigung) |
+| 96 × 96 × 24 | 0.011 | ½ | aus | 3000 (32) | kein NaN, aber einzelne Fremdeis-Zellen, u bis −0.28, Form fast quadratisch: Gitterrichtungen statt Sechseck |
+
+Damit: Der neue Zeitschritt beseitigt die Instabilität, die Regularisierung ist für die richtige Form nötig. Dendriten mit Seitenästen brauchen nach Fig. 1 des Papers Zeiten um t = 50 bis 100 auf 400 × 400 × 64; das ist auf einer echten GPU zu prüfen, nicht im CPU-Renderer.
 

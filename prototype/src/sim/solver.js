@@ -371,6 +371,10 @@ export class PhaseFieldSolver {
       const out = new Float32Array(staging.getMappedRange().slice(0));
       staging.unmap();
       return out;
+    } catch (e) {
+      // reset() während einer laufenden Abfrage zerstört den Staging-Puffer
+      if (staging !== this.staging) return null;
+      throw e;
     } finally {
       this.readPending = false;
     }
