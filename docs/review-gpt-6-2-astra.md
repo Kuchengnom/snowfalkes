@@ -29,6 +29,8 @@ Astra's claims, checked against `main` (`prototype/src/sim/solver.js`) and the p
 | The paper regularises strong anisotropy; the prototype does not. | **Confirmed.** Demange et al. (2017), Methods, extend the regularisation of Eggleston et al. to 3D so that ε_xy > 1/35 and ε_z > 1/3 become possible. This explains the instability at ε_xy = 0.2 reported in lab note 1. |
 | Eq. 1 has a factor ½ outside the divergence; expanded, the A²∇_Γφ term has coefficient ½, but `faceFlux` uses 1. | **Confirmed against the published Eq. 1** (½ ∇_Γ·(\|∇φ\|² ∂A²/∂∇φ + A²∇_Γφ)). Since ∂A²/∂∇φ = 2A ∂A/∂∇φ, the first term has coefficient 1 (matches code) and the second ½ (code: 1). Not yet fixed. |
 
+Update 2026-12-18: Supplementary Material 2 and Table 1 now read. Regularisation implemented, boundary is a parameter (u₀ effective in reservoir mode). On the ½ factor: the printed form is not variational; from F = ∫ ½ A²|∇φ|² the ½ belongs to the ∂A²/∂∇φ term only, which is what the code already did. Decision (Sebastian): keep coefficient 1, ½ selectable. Details in [`model.md`](model.md).
+
 ## 2. Timeline studio (`prototype/timeline.html`)
 
 1. Two editable keyframe tracks, Γ (habit) and u (supersaturation), over normalised model time 0 to 100, with hold/ramp segments, scrubbing and playback.
