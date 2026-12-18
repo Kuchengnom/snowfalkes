@@ -11,6 +11,7 @@ Record of generative AI contributions to this repository, kept for the AI-use di
 | 2026-12-13 | Claude Opus 5.5 (Anthropic), Claude Code | Blog generator (`tools/build-blog.mjs`), paper stylesheet, lab note 1, this log | This branch |
 | 2026-12-14 | Claude Opus 5.5 (Anthropic), Claude Code | Style pass on lab note 1 with the `academic-writing-en` skill; writing rules in `blog/README.md` | This branch |
 | 2026-12-16 | Claude Opus 5.5 (Anthropic), Claude Code | Site structure: Lab Notes as start page, shared menu, menu pages rendered from `docs/` and `log/` | Branch `claude/project-thread-pipsax` |
+| 2026-12-18 | Claude Opus 5.5 (Anthropic), Claude Code | Solver fixes: boundary modes (periodic, closed, reservoir with u₀), anisotropy regularisation after Demange et al. (2017) Supplementary Material 2, time step from anisotropic stiffness, Table 1 presets, larger grids; analysis of the ½ factor in Eq. 1; `docs/model.md` update | Branch `claude/project-thread-mm92co` |
 
 ## OpenAI GPT-6.2 Astra
 
