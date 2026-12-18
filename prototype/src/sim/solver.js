@@ -351,7 +351,7 @@ export class PhaseFieldSolver {
     this.time += count * this.dt;
     // Begrenzt die GPU-Warteschlange auf einen Block, sonst staut sich Arbeit an
     this.busy = true;
-    this.device.queue.onSubmittedWorkDone().then(() => { this.busy = false; });
+    return this.device.queue.onSubmittedWorkDone().then(() => { this.busy = false; });
   }
 
   // Liefert eine Kopie des Phasenfelds oder null, falls bereits eine Abfrage läuft.

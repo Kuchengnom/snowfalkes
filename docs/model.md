@@ -108,3 +108,4 @@ Testläufe am 2026-12-18, headless Chromium mit WebGPU auf der CPU (SwiftShader)
 
 Damit: Der neue Zeitschritt beseitigt die Instabilität, die Regularisierung ist für die richtige Form nötig. Dendriten mit Seitenästen brauchen nach Fig. 1 des Papers Zeiten um t = 50 bis 100 auf 400 × 400 × 64; das ist auf einer echten GPU zu prüfen, nicht im CPU-Renderer.
 
+[Solver and timeline handoff](https://github.com/Kuchengnom/snowflakes/blob/main/docs/solver-handoff.md) · [Fundstellen zu Kristallformen](https://github.com/Kuchengnom/snowflakes/blob/main/docs/references/README.md)
