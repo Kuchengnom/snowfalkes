@@ -47,3 +47,5 @@ Numerik im Paper: Fourier-spektral, semi-implizit, periodische Ränder. Horizont
 4. ε_xy = 0.2 wie im Paper ist im expliziten Verfahren instabil. Es entstehen Eiskeime im ganzen Volumen. Ursache ist vermutlich die negative Steifigkeit: 1 − 35 ε_xy < 0 für ε_xy > 1/35. Stabil getestet bis ε_xy = 0.05. Für höhere Werte braucht es eine Regularisierung oder das semi-implizite Verfahren aus dem Paper.
 5. Keim: flache Scheibe, Radius 6 Δx, halbe Höhe 2 Δx.
 6. Isofläche φ = 0 per Surface Nets auf der CPU, alle 8 Frames neu berechnet.
+
+[Solver and timeline handoff](https://github.com/Kuchengnom/snowflakes/blob/main/docs/solver-handoff.md) · [Fundstellen zu Kristallformen](https://github.com/Kuchengnom/snowflakes/blob/main/docs/references/README.md)

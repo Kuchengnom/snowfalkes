@@ -4,15 +4,15 @@
 // npj Computational Materials 3, 15. https://doi.org/10.1038/s41524-017-0015-1
 //
 // Abweichung vom Paper: explizites Finite-Differenzen-Verfahren statt
-// semi-implizitem Fourier-Spektralverfahren, Ränder ohne Fluss (Neumann)
-// statt periodischer Ränder. Wie im Paper ist die Dampfmenge damit begrenzt.
+// semi-implizitem Fourier-Spektralverfahren. Der Dampfrand ist wahlweise
+// geschlossen (Neumann) oder mit einem äußeren Dampfreservoir verbunden.
 
 const WGSL = /* wgsl */ `
 struct Params {
   nx : u32, ny : u32, nz : u32, _pad0 : u32,
   dx : f32, dt : f32, lambda : f32, D : f32,
   gamma : f32, u0 : f32, lsat : f32, exy : f32,
-  ez : f32, _pad1 : f32, _pad2 : f32, _pad3 : f32,
+  ez : f32, reservoir : u32, _pad2 : f32, _pad3 : f32,
 };
 
 @group(0) @binding(0) var<uniform> P : Params;
@@ -26,7 +26,13 @@ fn id(p : vec3<i32>) -> u32 {
   return u32(c.x) + P.nx * (u32(c.y) + P.ny * u32(c.z));
 }
 fn phi(p : vec3<i32>) -> f32 { return phiIn[id(p)]; }
-fn uu(p : vec3<i32>) -> f32 { return uIn[id(p)]; }
+fn uu(p : vec3<i32>) -> f32 {
+  // Dirichlet reservoir: vapour at the outer boundary follows the timeline's
+  // ambient reduced supersaturation. The phase field keeps no-flux boundaries.
+  let outside = any(p < vec3<i32>(0)) || any(p >= vec3<i32>(i32(P.nx), i32(P.ny), i32(P.nz)));
+  if (P.reservoir != 0u && outside) { return P.u0; }
+  return uIn[id(p)];
+}
 
 fn axisVec(a : u32) -> vec3<i32> {
   if (a == 0u) { return vec3<i32>(1, 0, 0); }
@@ -138,9 +144,9 @@ export const LAMBDA = 3.0;
 export const D_TILDE = 0.6267 * LAMBDA;
 
 // Stabiler expliziter Zeitschritt für die gewählten Parameter
-export function stableDt(dx, gamma) {
+export function stableDt(dx, gamma, safety = 0.8) {
   const qmax = 2.0;
-  return (0.8 * dx * dx) / (2.0 * qmax * D_TILDE * (2.0 + gamma * gamma));
+  return (safety * dx * dx) / (2.0 * qmax * D_TILDE * (2.0 + gamma * gamma));
 }
 
 export class PhaseFieldSolver {
@@ -176,10 +182,14 @@ export class PhaseFieldSolver {
     this.params = { ...params };
     const { nx, ny, nz } = params;
     this.n = nx * ny * nz;
-    this.dt = stableDt(params.dx, params.gamma);
+    this.fixedDt = Boolean(params.fixedDt);
+    this.dt = Number.isFinite(params.dt)
+      ? params.dt
+      : stableDt(params.dx, this.fixedDt ? (params.maxGamma ?? 5) : params.gamma);
     const bytes = this.n * 4;
     for (const b of this.buffers ?? []) b.destroy();
     this.staging?.destroy();
+    this.ambientBuffer?.destroy();
     const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC;
     this.buffers = [0, 1, 2, 3].map(() => d.createBuffer({ size: bytes, usage }));
     this.staging = d.createBuffer({ size: bytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
@@ -210,7 +220,7 @@ export class PhaseFieldSolver {
   // Ändert Parameter ohne Neustart (z. B. u0, L_sat während des Wachstums)
   update(partial) {
     Object.assign(this.params, partial);
-    this.dt = stableDt(this.params.dx, this.params.gamma);
+    if (!this.fixedDt) this.dt = stableDt(this.params.dx, this.params.gamma);
     this.writeUniform();
   }
 
@@ -223,10 +233,13 @@ export class PhaseFieldSolver {
     f32[4] = p.dx; f32[5] = this.dt; f32[6] = LAMBDA; f32[7] = D_TILDE;
     f32[8] = p.gamma; f32[9] = p.u0; f32[10] = p.lsat; f32[11] = p.exy;
     f32[12] = p.ez;
+    u32[13] = p.boundaryMode === 'reservoir' ? 1 : 0;
     this.device.queue.writeBuffer(this.uniform, 0, buf);
   }
 
-  run(count) {
+  run(count, partial = null) {
+    if (this.busy) return this.pending ?? Promise.resolve(false);
+    if (partial) this.update(partial);
     const { nx, ny, nz } = this.params;
     const enc = this.device.createCommandEncoder();
     for (let s = 0; s < count; s++) {
@@ -241,26 +254,41 @@ export class PhaseFieldSolver {
     this.steps += count;
     // Begrenzt die GPU-Warteschlange auf einen Block, sonst staut sich Arbeit an
     this.busy = true;
-    this.device.queue.onSubmittedWorkDone().then(() => { this.busy = false; });
+    this.pending = this.device.queue.onSubmittedWorkDone().then(() => {
+      this.busy = false;
+      this.pending = null;
+      return true;
+    });
+    return this.pending;
+  }
+
+  async waitForIdle() {
+    if (this.pending) await this.pending;
+    if (this.readPromise) await this.readPromise;
   }
 
   // Liefert eine Kopie des Phasenfelds oder null, falls bereits eine Abfrage läuft.
   async readPhi() {
     if (this.readPending) return null;
+    if (this.busy) await this.pending;
     this.readPending = true;
     const src = this.buffers[this.current === 0 ? 0 : 2];
     const staging = this.staging;
     const enc = this.device.createCommandEncoder();
     enc.copyBufferToBuffer(src, 0, staging, 0, this.n * 4);
     this.device.queue.submit([enc.finish()]);
-    try {
-      await staging.mapAsync(GPUMapMode.READ);
-      const out = new Float32Array(staging.getMappedRange().slice(0));
-      staging.unmap();
-      return out;
-    } finally {
-      this.readPending = false;
-    }
+    this.readPromise = (async () => {
+      try {
+        await staging.mapAsync(GPUMapMode.READ);
+        const out = new Float32Array(staging.getMappedRange().slice(0));
+        staging.unmap();
+        return out;
+      } finally {
+        this.readPending = false;
+        this.readPromise = null;
+      }
+    })();
+    return this.readPromise;
   }
 }
 
